@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>OSINT Hub — Открытая разведка</title>
+  <meta name="theme-color" content="#0d1117" />
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js" defer></script>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+      --radius: 12px;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(13, 17, 23, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 14px 16px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    .badge-local {
+      font-size: 11px;
+      color: var(--green);
+      background: rgba(63, 185, 80, 0.12);
+      border: 1px solid rgba(63, 185, 80, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tabs-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 6px 16px 12px;
+    }
+
+    .tabs-wrap::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      width: max-content;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: rgba(88, 166, 255, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .panel {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+
+    .desc {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    input[type="text"],
+    input[type="url"],
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 16px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 10px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      opacity: 0.82;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #091018;
+      flex: 1 1 auto;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+      flex: 1 1 auto;
+    }
+
+    .btn-green {
+      background: rgba(63, 185, 80, 0.18);
+      color: var(--green);
+      border-color: rgba(63, 185, 80, 0.45);
+      flex: 1 1 auto;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 13px;
+      flex: 0 1 auto;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 14px;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .chip:active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .code-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--green);
+      word-break: break-word;
+      min-height: 46px;
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kv-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(48, 54, 61, 0.6);
+      font-size: 14px;
+    }
+
+    .kv-item:last-child {
+      border-bottom: none;
+    }
+
+    .kv-key {
+      color: var(--muted);
+      flex-shrink: 0;
+      max-width: 42%;
+    }
+
+    .kv-val {
+      color: var(--text);
+      text-align: right;
+      word-break: break-word;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .status {
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .status.show {
+      display: block;
+    }
+
+    .status.loading {
+      background: rgba(88, 166, 255, 0.12);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+      color: var(--accent);
+    }
+
+    .status.error {
+      background: rgba(248, 81, 73, 0.12);
+      border: 1px solid rgba(248, 81, 73, 0.35);
+      color: var(--red);
+    }
+
+    .status.ok {
+      background: rgba(63, 185, 80, 0.12);
+      border: 1px solid rgba(63, 185, 80, 0.35);
+      color: var(--green);
+    }
+
+    .status.warn {
+      background: rgba(210, 153, 34, 0.12);
+      border: 1px solid rgba(210, 153, 34, 0.35);
+      color: var(--yellow);
+    }
+
+    .dns-group {
+      margin-bottom: 14px;
+    }
+
+    .dns-type {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(88, 166, 255, 0.14);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .dns-record {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .links-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .social-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .social-card:active {
+      border-color: var(--accent);
+    }
+
+    .social-arrow {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 26px 16px;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      cursor: pointer;
+      gap: 6px;
+    }
+
+    .dropzone strong {
+      color: var(--accent);
+      font-size: 15px;
+    }
+
+    .dropzone span {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .preview-img {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+      margin: 0 auto 12px;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .gh-profile {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .gh-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #238636;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    footer {
+      max-width: 860px;
+      margin: 10px auto 0;
+      padding: 0 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>OSINT Hub</span>
+    </div>
+    <span class="badge-local">100% Client-Side</span>
+  </div>
+  <div class="tabs-wrap">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="dorks">Google Dorks</button>
+      <button class="tab-btn" data-tab="ip">IP &amp; Гео</button>
+      <button class="tab-btn" data-tab="domain">DNS &amp; RDAP</button>
+      <button class="tab-btn" data-tab="user">Никнейм</button>
+      <button class="tab-btn" data-tab="exif">EXIF Фото</button>
+      <button class="tab-btn" data-tab="wayback">Wayback</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- 1. GOOGLE DORKS -->
+  <section id="panel-dorks" class="panel active">
+    <div class="card">
+      <h2>Генератор Google Dorks</h2>
+      <p class="desc">Собери точный поисковый запрос по открытым источникам или выбери готовый шаблон.</p>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="dork-site">Домен / сайт (site:)</label>
+          <input type="text" id="dork-site" placeholder="example.com или gov.ua" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="dork-query">Ключевые слова</label>
+          <input type="text" id="dork-query" placeholder="отчёт, контакты, email" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="dork-exact">Точная фраза ("...")</label>
+          <input type="text" id="dork-exact" placeholder="Иван Иванов" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="dork-filetype">Тип файла (filetype:)</label>
+          <select id="dork-filetype">
+            <option value="">Любой</option>
+            <option value="pdf">PDF (документы)</option>
+            <option value="xlsx">XLSX (таблицы Excel)</option>
+            <option value="docx">DOCX (документы Word)</option>
+            <option value="csv">CSV (базы / списки)</option>
+            <option value="txt">TXT (текст / заметки)</option>
+            <option value="log">LOG (логи)</option>
+            <option value="sql">SQL (дампы)</option>
+            <option value="json">JSON / конфиги</option>
+            <option value="xml">XML</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="dork-intitle">В заголовке (intitle:)</label>
+          <input type="text" id="dork-intitle" placeholder="index of, login, admin" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="dork-inurl">В адресе URL (inurl:)</label>
+          <input type="text" id="dork-inurl" placeholder="upload, backup, api" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="dork-exclude">Исключить слова (через пробел)</label>
+        <input type="text" id="dork-exclude" placeholder="youtube pinterest" autocomplete="off" />
+      </div>
+
+      <label>Быстрые пресеты (добавят параметры к домену/слову):</label>
+      <div class="chips">
+        <button type="button" class="chip" data-preset="docs">Документы (PDF/DOC/XLS)</button>
+        <button type="button" class="chip" data-preset="index">Открытые папки</button>
+        <button type="button" class="chip" data-preset="login">Страницы входа</button>
+        <button type="button" class="chip" data-preset="subdomains">Поддомены</button>
+        <button type="button" class="chip" data-preset="paste">Упоминания на Pastebin</button>
+        <button type="button" class="chip" data-preset="clear">Сбросить</button>
+      </div>
+
+      <label>Итоговый запрос:</label>
+      <div id="dork-preview" class="code-box">Введи хотя бы один параметр выше...</div>
+
+      <div class="btn-row">
+        <button type="button" id="dork-open" class="btn btn-primary">Открыть в Google</button>
+        <button type="button" id="dork-copy" class="btn btn-secondary">Копировать</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. IP & GEOLOCATION -->
+  <section id="panel-ip" class="panel">
+    <div class="card">
+      <h2>Проверка IP и геолокации</h2>
+      <p class="desc">Источник: ipwho.is. Оставь поле пустым, чтобы определить свой текущий IP.</p>
+
+      <div class="field">
+        <label for="ip-input">IPv4 или IPv6 адрес</label>
+        <input type="text" id="ip-input" placeholder="8.8.8.8 (или пусто для своего IP)" autocomplete="off" inputmode="url" />
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="ip-check" class="btn btn-primary">Проверить IP</button>
+        <button type="button" id="ip-mine" class="btn btn-secondary">Мой IP</button>
+      </div>
+
+      <div id="ip-status" class="status"></div>
+    </div>
+
+    <div id="ip-result" class="card" style="display:none;"></div>
+  </section>
+
+  <!-- 3. DNS & RDAP -->
+  <section id="panel-domain" class="panel">
+    <div class="card">
+      <h2>DNS и RDAP (WHOIS) домена</h2>
+      <p class="desc">Запрос DNS-записей через Google DoH и регистрационных данных через RDAP.org.</p>
+
+      <div class="field">
+        <label for="domain-input">Доменное имя</label>
+        <input type="text" id="domain-input" placeholder="github.com" autocomplete="off" inputmode="url" />
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="domain-check" class="btn btn-primary">Проверить домен</button>
+      </div>
+
+      <div id="domain-status" class="status"></div>
+    </div>
+
+    <div id="rdap-result" class="card" style="display:none;"></div>
+    <div id="dns-result" class="card" style="display:none;"></div>
+  </section>
+
+  <!-- 4. USERNAME SEARCH -->
+  <section id="panel-user" class="panel">
+    <div class="card">
+      <h2>Поиск по никнейму</h2>
+      <p class="desc">Автоматическая проверка через открытый API GitHub + быстрые ссылки по 16 площадкам и поиск в Google.</p>
+
+      <div class="field">
+        <label for="user-input">Никнейм (без @)</label>
+        <input type="text" id="user-input" placeholder="torvalds" autocomplete="off" />
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="user-check" class="btn btn-primary">Искать никнейм</button>
+      </div>
+
+      <div id="user-status" class="status"></div>
+    </div>
+
+    <div id="user-gh-card" class="card" style="display:none;"></div>
+    <div id="user-links-card" class="card" style="display:none;"></div>
+  </section>
+
+  <!-- 5. EXIF METADATA -->
+  <section id="panel-exif" class="panel">
+    <div class="card">
+      <h2>EXIF-метаданные фото</h2>
+      <p class="desc">Анализ происходит на 100% локально в памяти смартфона. Файл никуда не отправляется. Поддерживаются JPG, PNG, WebP и HEIC.</p>
+
+      <label class="dropzone" for="exif-file">
+        <strong>Выбрать фото из галереи или файлов</strong>
+        <span>Совет: мессенджеры обычно удаляют EXIF, проверяй оригиналы</span>
+      </label>
+      <input type="file" id="exif-file" accept="image/*,.heic,.heif" style="display:none;" />
+
+      <div id="exif-status" class="status"></div>
+    </div>
+
+    <div id="exif-preview-card" class="card" style="display:none;"></div>
+    <div id="exif-gps-card" class="card" style="display:none;"></div>
+    <div id="exif-tags-card" class="card" style="display:none;"></div>
+  </section>
+
+  <!-- 6. WAYBACK MACHINE -->
+  <section id="panel-wayback" class="panel">
+    <div class="card">
+      <h2>Архив сайтов (Wayback Machine)</h2>
+      <p class="desc">Поиск последнего снимка страницы в Internet Archive и быстрые ссылки на другие веб-архивы.</p>
+
+      <div class="field">
+        <label for="wb-input">URL или домен сайта</label>
+        <input type="text" id="wb-input" placeholder="example.com/page" autocomplete="off" inputmode="url" />
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="wb-check" class="btn btn-primary">Найти копии</button>
+      </div>
+
+      <div id="wb-status" class="status"></div>
+    </div>
+
+    <div id="wb-result" class="card" style="display:none;"></div>
+  </section>
+</main>
+
+<footer>
+  Только открытые легальные источники. Все вычисления выполняются в браузере.
+</footer>
+
+<div id="toast" class="toast">Скопировано</div>
+
+<script>
+  // --- Утилиты ---
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(msg = 'Скопировано') {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  async function copyText(text) {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Скопировано в буфер');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Скопировано в буфер');
+    }
+  }
+
+  function setStatus(elId, type, text) {
+    const el = $(elId);
+    if (!text) {
+      el.className = 'status';
+      el.textContent = '';
+      return;
+    }
+        el.className = `status show ${type}`;
+    el.textContent = text;
+  }
+
+  function cleanDomain(raw) {
+    return raw
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .split('/')[0]
+      .split(':')[0]
+      .trim();
+  }
+
+  function kvRow(key, val) {
+    return `<div class="kv-item"><span class="kv-key">${escapeHtml(key)}</span><span class="kv-val">${escapeHtml(val)}</span></div>`; }  // --- Навигация по вкладкам --- document.querySelectorAll('.tab-btn').forEach((btn) => { btn.addEventListener('click', () => { document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active')); document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active')); btn.classList.add('active'); $(`panel-${btn.dataset.tab}`).classList.add('active');
+    });
+  });
+
+  // ==========================================
+  // 1. GOOGLE DORKS
+  // ==========================================
+  let customDorkSuffix = '';
+
+  function buildDork() {
+    const parts = [];
+    const site = cleanDomain($('dork-site').value);
+    const query = $('dork-query').value.trim();
+    const exact = $('dork-exact').value.trim();
+    const filetype = $('dork-filetype').value.trim();
+    const intitle = $('dork-intitle').value.trim();
+    const inurl = $('dork-inurl').value.trim();
+    const exclude = $('dork-exclude').value.trim();
+
+    if (site) parts.push(`site:${site}`); if (query) parts.push(query); if (exact) parts.push(`"${exact}"`);
+    if (filetype) parts.push(`filetype:${filetype}`); if (intitle) parts.push(intitle.includes(' ') ? `intitle:"${intitle}"` : `intitle:${intitle}`); if (inurl) parts.push(inurl.includes(' ') ? `inurl:"${inurl}"` : `inurl:${inurl}`); if (exclude) { exclude.split(/\s+/).filter(Boolean).forEach((w) => { parts.push(`-${w.replace(/^-+/, '')}`);
+      });
+    }
+    if (customDorkSuffix) parts.push(customDorkSuffix);
+
+    const finalQuery = parts.join(' ').trim();
+    $('dork-preview').textContent = finalQuery || 'Введи хотя бы один параметр выше...';
+    return finalQuery;
+  }
+
+  ['dork-site', 'dork-query', 'dork-exact', 'dork-filetype', 'dork-intitle', 'dork-inurl', 'dork-exclude'].forEach((id) => {
+    $(id).addEventListener('input', () => {
+      customDorkSuffix = '';
+      buildDork();
+    });
+  });
+
+  document.querySelectorAll('.chip[data-preset]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const p = chip.dataset.preset;
+      customDorkSuffix = '';
+      if (p === 'clear') {
+        ['dork-site', 'dork-query', 'dork-exact', 'dork-filetype', 'dork-intitle', 'dork-inurl', 'dork-exclude'].forEach((id) => {
+          $(id).value = '';
+        });
+      } else if (p === 'docs') {
+        $('dork-filetype').value = '';
+        customDorkSuffix = '(filetype:pdf OR filetype:docx OR filetype:xlsx OR filetype:csv)';
+      } else if (p === 'index') {
+        $('dork-intitle').value = 'index of';
+      } else if (p === 'login') {
+        customDorkSuffix = '(inurl:login OR inurl:admin OR inurl:signin OR intitle:"Login")';
+      } else if (p === 'subdomains') {
+        const s = cleanDomain($('dork-site').value);
+        if (s) {
+          $('dork-site').value = s;
+          customDorkSuffix = `-site:www.${s}`; } else { showToast('Сначала укажи домен'); } } else if (p === 'paste') { customDorkSuffix = '(site:pastebin.com OR site:github.com OR site:gist.github.com)'; } buildDork(); }); });  $('dork-open').addEventListener('click', () => { const q = buildDork(); if (!q) return showToast('Запрос пуст'); window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank', 'noopener');
+  });
+
+  $('dork-copy').addEventListener('click', () => {
+    const q = buildDork();
+    if (!q) return showToast('Нечего копировать');
+    copyText(q);
+  });
+
+  // ==========================================
+  // 2. IP & GEOLOCATION
+  // ==========================================
+  async function lookupIp(ipRaw) {
+    const ip = ipRaw.trim();
+    const resBox = $('ip-result');
+    resBox.style.display = 'none';
+    setStatus('ip-status', 'loading', 'Запрашиваю данные об IP...');
+
+    try {
+      const url = ip ? `https://ipwho.is/${encodeURIComponent(ip)}` : 'https://ipwho.is/'; const resp = await fetch(url); if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+
+      if (!data.success) {
+        setStatus('ip-status', 'error', `Ошибка: ${data.message \vert{}\vert{} 'некорректный IP-адрес'}`); return; }  setStatus('ip-status', '', ''); const coords = `${data.latitude}, ${data.longitude}`; const gmaps = `https://www.google.com/maps?q=${encodeURIComponent(coords)}`;
+      const osm = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(data.latitude)}&mlon=${encodeURIComponent(data.longitude)}#map=12/${encodeURIComponent(data.latitude)}/${encodeURIComponent(data.longitude)}`;
+
+      resBox.innerHTML = `
+        <h2>${escapeHtml(data.flag?.emoji \vert{}\vert{} '')} ${escapeHtml(data.ip)}</h2>
+        <div class="kv-list">
+          ${kvRow('Тип', data.type || '—')}
+          ${kvRow('Страна', `${data.country || '—'} (${data.country_code || '—'})`)}
+          ${kvRow('Регион', data.region || '—')}
+          ${kvRow('Город', data.city || '—')}
+          ${kvRow('Индекс', data.postal || '—')}
+          ${kvRow('Координаты', coords)}
+          ${kvRow('Провайдер (ISP)', data.connection?.isp || '—')}
+          ${kvRow('Организация', data.connection?.org || '—')}
+          ${kvRow('ASN', data.connection?.asn ? `AS${data.connection.asn}` : '—')}
+          ${kvRow('Домен сети', data.connection?.domain || '—')}
+          ${kvRow('Часовой пояс', data.timezone?.id ? `${data.timezone.id} (UTC${data.timezone.utc})` : '—')}
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <a class="btn btn-green btn-sm" href="${gmaps}" target="_blank" rel="noopener">Google Maps</a>
+          <a class="btn btn-secondary btn-sm" href="${osm}" target="_blank" rel="noopener">OpenStreetMap</a>
+          <button type="button" class="btn btn-secondary btn-sm" id="ip-copy-btn">Копировать JSON</button>
+        </div>
+      `;
+      resBox.style.display = 'block';
+      $('ip-copy-btn').addEventListener('click', () => copyText(JSON.stringify(data, null, 2)));
+    } catch (err) {
+      setStatus('ip-status', 'error', `Не удалось получить данные: ${err.message}`); } }  $('ip-check').addEventListener('click', () => lookupIp($('ip-input').value)); $('ip-mine').addEventListener('click', () => { $('ip-input').value = ''; lookupIp(''); }); $('ip-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') lookupIp($('ip-input').value); });  // ========================================== // 3. DNS & RDAP // ========================================== function extractRegistrar(rdap) { if (!Array.isArray(rdap.entities)) return '—'; const reg = rdap.entities.find((e) => Array.isArray(e.roles) && e.roles.includes('registrar')); if (!reg \vert{}\vert{} !Array.isArray(reg.vcardArray) \vert{}\vert{} !Array.isArray(reg.vcardArray[1])) return '—'; const fn = reg.vcardArray[1].find((item) => item[0] === 'fn'); return fn && fn[3] ? fn[3] : '—'; }  function formatDateIso(iso) { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d.getTime())) return iso; return d.toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }); }  async function lookupDomain() { const domain = cleanDomain($('domain-input').value); if (!domain \vert{}\vert{} !domain.includes('.')) { setStatus('domain-status', 'error', 'Введи корректный домен, например: github.com'); return; }  $('rdap-result').style.display = 'none'; $('dns-result').style.display = 'none'; setStatus('domain-status', 'loading', `Проверяю DNS и RDAP для ${domain}...`);
+
+    const types = ['A', 'AAAA', 'MX', 'NS', 'TXT', 'CNAME'];
+    const dnsPromises = types.map((type) =>
+      fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${type}`)
+        .then((r) => r.json())
+        .then((json) => ({ type, answers: json.Answer || [] }))
+        .catch(() => ({ type, answers: [], error: true }))
+    );
+
+    const rdapPromise = fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`) .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .catch((err) => ({ _error: err.message }));
+
+    const [dnsResults, rdap] = await Promise.all([Promise.all(dnsPromises), rdapPromise]);
+    setStatus('domain-status', '', '');
+
+    const rdapBox = $('rdap-result');
+    const icannLink = `https://lookup.icann.org/en/lookup?name=${encodeURIComponent(domain)}`; const whoisLink = `https://who.is/whois/${encodeURIComponent(domain)}`;
+
+    if (rdap && !rdap._error) {
+      const events = {};
+      (rdap.events || []).forEach((ev) => {
+        events[ev.eventAction] = ev.eventDate;
+      });
+      const nsList = (rdap.nameservers || []).map((n) => n.ldhName).filter(Boolean).join(', ') || '—';
+      const statuses = (rdap.status || []).join(', ') || '—';
+
+      rdapBox.innerHTML = `
+        <h2>RDAP (WHOIS): ${escapeHtml(rdap.ldhName || domain)}</h2>
+        <div class="kv-list">
+          ${kvRow('Регистратор', extractRegistrar(rdap))}
+          ${kvRow('Создан', formatDateIso(events['registration']))}
+          ${kvRow('Истекает', formatDateIso(events['expiration']))}
+          ${kvRow('Обновлён', formatDateIso(events['last changed']))}
+          ${kvRow('NS-серверы', nsList)}
+          ${kvRow('Статусы', statuses)}
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <a class="btn btn-secondary btn-sm" href="${icannLink}" target="_blank" rel="noopener">ICANN Lookup</a>
+          <a class="btn btn-secondary btn-sm" href="${whoisLink}" target="_blank" rel="noopener">Who.is</a>
+        </div>
+   `;
+    }
+    rdapBox.style.display = 'block';
+
+    const dnsBox = $('dns-result');
+    let dnsHtml = `<h2>DNS-записи (Google DoH)</h2>`;
+    let foundAny = false;
+
+    dnsResults.forEach(({ type, answers }) => {
+      if (answers.length > 0) {
+        foundAny = true;
+        dnsHtml += `<div class="dns-group"><span class="dns-type">${escapeHtml(type)}</span>`;
+        answers.forEach((a) => {
+          dnsHtml += `<div class="dns-record">${escapeHtml(a.data)} <span style="color:var(--muted)">(TTL: ${escapeHtml(a.TTL)})</span></div>`;
+        });
+        dnsHtml += `</div>`;
+      }
+    });
+
+    if (!foundAny) {
+      dnsHtml += `<p class="desc">DNS-записи не найдены или домен не существует.</p>`;
+    }
+
+    dnsBox.innerHTML = dnsHtml;
+    dnsBox.style.display = 'block';
+  }
+
+  $('domain-check').addEventListener('click', lookupDomain);
+  $('domain-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') lookupDomain();
+  });
+    // ==========================================
+  // 4. USERNAME SEARCH
+  // ==========================================
+  const SOCIAL_PLATFORMS = [
+    { name: 'Telegram', url: (u) => `https://t.me/${u}` },
+    { name: 'Instagram', url: (u) => `https://www.instagram.com/${u}/` },
+    { name: 'X (Twitter)', url: (u) => `https://x.com/${u}` },
+    { name: 'TikTok', url: (u) => `https://www.tiktok.com/@${u}` },
+    { name: 'YouTube', url: (u) => `https://www.youtube.com/@${u}` },
+    { name: 'Reddit', url: (u) => `https://www.reddit.com/user/${u}` },
+    { name: 'GitHub', url: (u) => `https://github.com/${u}` },
+    { name: 'GitLab', url: (u) => `https://gitlab.com/${u}` },
+    { name: 'VK', url: (u) => `https://vk.com/${u}` },
+    { name: 'Steam', url: (u) => `https://steamcommunity.com/id/${u}` },
+    { name: 'Twitch', url: (u) => `https://www.twitch.tv/${u}` },
+    { name: 'Pinterest', url: (u) => `https://www.pinterest.com/${u}/` },
+    { name: 'Medium', url: (u) => `https://medium.com/@${u}` },
+    { name: 'Habr', url: (u) => `https://habr.com/ru/users/${u}/` },
+    { name: 'Behance', url: (u) => `https://www.behance.net/${u}` },
+    { name: 'Linktree', url: (u) => `https://linktr.ee/${u}` }
+  ];
+
+  async function lookupUsername() {
+    const raw = $('user-input').value.trim().replace(/^@+/, '');
+    if (!raw) {
+      setStatus('user-status', 'error', 'Введи никнейм для поиска.');
+      return;
+    }
+    const enc = encodeURIComponent(raw);
+
+    $('user-gh-card').style.display = 'none';
+    setStatus('user-status', 'loading', `Проверяю "${raw}" через GitHub API и формирую ссылки...`);
+
+    const linksBox = $('user-links-card');
+    const linksHtml = SOCIAL_PLATFORMS.map(
+      (p) => `<a class="social-card" href="${p.url(enc)}" target="_blank" rel="noopener"><span>${escapeHtml(p.name)}</span><span class="social-arrow">↗</span></a>`
+    ).join('');
+
+    const googleExact = `https://www.google.com/search?q=${encodeURIComponent(`"${raw}"`)}`;
+    const googleInurl = `https://www.google.com/search?q=${encodeURIComponent(`inurl:"${raw}"`)}`;
+
+    linksBox.innerHTML = `
+      <h2>Быстрая проверка площадок</h2>
+      <p class="desc">Нажми на площадку, чтобы открыть профиль <strong>${escapeHtml(raw)}</strong> в новой вкладке:</p>
+      <div class="links-grid">${linksHtml}</div>
+      <div class="btn-row" style="margin-top:14px;">
+        <a class="btn btn-green btn-sm" href="${googleExact}" target="_blank" rel="noopener">Google: "${escapeHtml(raw)}"</a>
+        <a class="btn btn-secondary btn-sm" href="${googleInurl}" target="_blank" rel="noopener">Google: inurl:${escapeHtml(raw)}</a>
+      </div>
+    `;
+    linksBox.style.display = 'block';
+
+    try {
+      const resp = await fetch(`https://api.github.com/users/${enc}`);
+      const ghBox = $('user-gh-card');
+
+      if (resp.status === 404) {
+        setStatus('user-status', 'warn', `На GitHub аккаунт "${raw}" не найден. Проверь остальные площадки ниже.`);
+        return;
+      }
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+      const u = await resp.json();
+      setStatus('user-status', 'ok', `Профиль "${raw}" найден на GitHub!`);
+      ghBox.innerHTML = `
+        <div class="gh-profile">
+          <img class="gh-avatar" src="${escapeHtml(u.avatar_url)}" alt="avatar" />
+          <div>
+            <h2 style="margin-bottom:2px;">${escapeHtml(u.name || u.login)}</h2>
+            <div style="color:var(--muted);font-size:13px;">@${escapeHtml(u.login)}</div>
+          </div>
+        </div>
+        <div class="kv-list" style="margin-top:12px;">
+          ${kvRow('Био', u.bio || '—')}
+          ${kvRow('Локация', u.location || '—')}
+          ${kvRow('Компания', u.company || '—')}
+          ${kvRow('Сайт / Блог', u.blog || '—')}
+          ${kvRow('Репозитории / Подписчики', `${u.public_repos} / ${u.followers}`)}
+          ${kvRow('Дата регистрации', formatDateIso(u.created_at))}
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <a class="btn btn-primary btn-sm" href="${escapeHtml(u.html_url)}" target="_blank" rel="noopener">Открыть GitHub</a>
+        </div>
+      `;
+      ghBox.style.display = 'block';
+    } catch (err) {
+      setStatus('user-status', 'warn', `GitHub API временно недоступен (${err.message}). Используй прямые ссылки ниже.`);
+    }
+  }
+
+  $('user-check').addEventListener('click', lookupUsername);
+  $('user-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') lookupUsername();
+  });
+
+  // ==========================================
+  // 5. EXIF METADATA
+  // ==========================================
+  function formatExifValue(val) {
+    if (val === null || val === undefined) return '—';
+    if (val instanceof Date) return val.toLocaleString('ru-RU');
+    if (ArrayBuffer.isView(val)) {
+      return `[Бинарные данные: ${val.byteLength} байт]`;
+    }
+    if (Array.isArray(val)) {
+      if (val.length > 12) return `[Массив: ${val.length} элем.]`;
+      return val.join(', ');
+    }
+    if (typeof val === 'object') {
+      try {
+        const s = JSON.stringify(val);
+        return s.length > 120 ? s.slice(0, 120) + '…' : s;
+      } catch {
+        return String(val);
+      }
+    }
+    return String(val);
+  }
+
+  $('exif-file').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    $('exif-preview-card').style.display = 'none';
+    $('exif-gps-card').style.display = 'none';
+    $('exif-tags-card').style.display = 'none';
+    setStatus('exif-status', 'loading', 'Читаю метаданные локально...');
+
+    const sizeKb = (file.size / 1024).toFixed(1);
+    const previewUrl = URL.createObjectURL(file);
+    const previewCard = $('exif-preview-card');
+    previewCard.innerHTML = `
+      <img class="preview-img" id="exif-img-el" src="${previewUrl}" alt="Превью фото" />
+      <div class="kv-list">
+        ${kvRow('Имя файла', file.name)}
+        ${kvRow('Размер', `${sizeKb} КБ`)}
+        ${kvRow('MIME-тип', file.type || 'не определён')}
+        ${kvRow('Последнее изменение', new Date(file.lastModified).toLocaleString('ru-RU'))}
+      </div>
+    `;
+    previewCard.style.display = 'block';
+
+    if (typeof window.exifr === 'undefined') {
+      setStatus('exif-status', 'error', 'Библиотека exifr не загрузилась. Проверь интернет-соединение и обнови страницу.');
+      return;
+    }
+
+    try {
+      const [gps, tags] = await Promise.all([
+        window.exifr.gps(file).catch(() => null),
+        window.exifr.parse(file, { tiff: true, exif: true, gps: true, iptc: true, xmp: true }).catch(() => null)
+      ]);
+
+      const gpsCard = $('exif-gps-card');
+      if (gps && typeof gps.latitude === 'number' && typeof gps.longitude === 'number') {
+        const lat = gps.latitude.toFixed(6);
+        const lon = gps.longitude.toFixed(6);
+        const gmaps = `https://www.google.com/maps?q=${lat},${lon}`;
+        const osm = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
+        gpsCard.innerHTML = `
+          <h2 style="color:var(--green);">Найдены GPS-координаты!</h2>
+          <div class="kv-list">
+            ${kvRow('Широта (Latitude)', lat)}
+            ${kvRow('Долгота (Longitude)', lon)}
+          </div>
+          <div class="btn-row" style="margin-top:12px;">
+            <a class="btn btn-green btn-sm" href="${gmaps}" target="_blank" rel="noopener">Открыть на Google Maps</a>
+            <a class="btn btn-secondary btn-sm" href="${osm}" target="_blank" rel="noopener">OpenStreetMap</a>
+          </div>
+        `;
+        gpsCard.style.display = 'block';
+      }
+
+      const tagsCard = $('exif-tags-card');
+      if (tags && Object.keys(tags).length > 0) {
+        const skipKeys = new Set(['MakerNote', 'UserComment', 'ThumbnailOffset', 'ThumbnailLength']);
+        const entries = Object.entries(tags).filter(([k, v]) => !skipKeys.has(k) && v !== undefined && v !== null && v !== '');
+
+        setStatus('exif-status', 'ok', `Найдено метаданных: ${entries.length} полей.`);
+        tagsCard.innerHTML = `
+          <h2>Все найденные теги EXIF / XMP</h2>
+          <div class="kv-list">
+            ${entries.map(([k, v]) => kvRow(k, formatExifValue(v))).join('')}
+          </div>
+          <div class="btn-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="exif-copy-btn">Копировать все теги</button>
+          </div>
+        `;
+        tagsCard.style.display = 'block';
+        $('exif-copy-btn').addEventListener('click', () => {
+          const text = entries.map(([k, v]) => `${k}: ${formatExifValue(v)}`).join('\n');
+          copyText(text);
+        });
+      } else {
+        setStatus('exif-status', 'warn', 'EXIF-метаданные в этом файле отсутствуют (вероятно, они были очищены при пересылке или редактировании).');
+      }
+    } catch (err) {
+      setStatus('exif-status', 'error', `Ошибка чтения файла: ${err.message}`);
+    }
+  });
+
+  // ==========================================
+  // 6. WAYBACK MACHINE
+  // ==========================================
+  function formatWaybackTs(ts) {
+    if (!ts || ts.length < 14) return ts || '—';
+    return `${ts.slice(6, 8)}.${ts.slice(4, 6)}.${ts.slice(0, 4)} ${ts.slice(8, 10)}:${ts.slice(10, 12)}:${ts.slice(12, 14)} UTC`;
+  }
+
+  async function lookupWayback() {
+    const raw = $('wb-input').value.trim();
+    if (!raw) {
+      setStatus('wb-status', 'error', 'Введи URL или домен сайта.');
+      return;
+    }
+
+    const resBox = $('wb-result');
+    resBox.style.display = 'none';
+    setStatus('wb-status', 'loading', 'Ищу сохранённые снимки в Internet Archive...');
+
+    const calendarUrl = `https://web.archive.org/web/*/${encodeURIComponent(raw)}`;
+    const archiveTodayUrl = `https://archive.today/newest/${encodeURIComponent(raw)}`;
+    const saveNowUrl = `https://web.archive.org/save/${encodeURIComponent(raw)}`;
+
+    try {
+      const resp = await fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(raw)}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const snap = data?.archived_snapshots?.closest;
+
+      if (snap && snap.available) {
+        const safeSnapUrl = snap.url.replace(/^http:\/\//, 'https://');
+        setStatus('wb-status', 'ok', 'Найдена архивная копия страницы!');
+        resBox.innerHTML = `
+          <h2>Последний снимок</h2>
+          <div class="kv-list">
+            ${kvRow('Дата снимка', formatWaybackTs(snap.timestamp))}
+            ${kvRow('HTTP-статус', snap.status || '200')}
+            ${kvRow('Ссылка', safeSnapUrl)}
+          </div>
+          <div class="btn-row" style="margin-top:14px;">
+            <a class="btn btn-primary btn-sm" href="${escapeHtml(safeSnapUrl)}" target="_blank" rel="noopener">Открыть снимок</a>
+            <a class="btn btn-green btn-sm" href="${calendarUrl}" target="_blank" rel="noopener">Все версии (календарь)</a>
+            <a class="btn btn-secondary btn-sm" href="${archiveTodayUrl}" target="_blank" rel="noopener">Archive.today</a>
+          </div>
+        `;
+      } else {
+        setStatus('wb-status', 'warn', 'В Wayback Machine пока нет снимков этого адреса.');
+        resBox.innerHTML = `
+          <h2>Другие варианты</h2>
+          <p class="desc">Попробуй проверить альтернативный архив или сохранить текущую версию страницы прямо сейчас:</p>
+          <div class="btn-row">
+            <a class="btn btn-green btn-sm" href="${archiveTodayUrl}" target="_blank" rel="noopener">Искать в Archive.today</a>
+            <a class="btn btn-secondary btn-sm" href="${saveNowUrl}" target="_blank" rel="noopener">Сохранить страницу сейчас</a>
+          </div>
+        `;
+      }
+      resBox.style.display = 'block';
+    } catch (err) {
+      setStatus('wb-status', 'error', `Не удалось связаться с API Wayback Machine (${err.message}).`);
+      resBox.innerHTML = `
+        <h2>Прямые ссылки на архивы</h2>
+        <div class="btn-row">
+          <a class="btn btn-primary btn-sm" href="${calendarUrl}" target="_blank" rel="noopener">Открыть Wayback Machine</a>
+          <a class="btn btn-secondary btn-sm" href="${archiveTodayUrl}" target="_blank" rel="noopener">Открыть Archive.today</a>
+        </div>
+      `;
+      resBox.style.display = 'block';
+    }
+  }
+
+  $('wb-check').addEventListener('click', lookupWayback);
+  $('wb-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') lookupWayback();
+  });
+</script>
+</body>
+</html>
