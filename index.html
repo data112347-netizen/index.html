@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSINT Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
+  <style>
+    :root { --bg: #0f1115; --card: #181b20; --border: #2a2f3a; --text: #e6edf3; --muted: #8b949e; --accent: #2ea043; --blue: #58a6ff; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; }
+    .badge { font-size: 11px; color: var(--accent); border: 1px solid rgba(46,160,67,.4); padding: 3px 8px; border-radius: 12px; background: rgba(46,160,67,.1); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tab { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 11px; border-radius: 18px; font-size: 12px; cursor: pointer; }
+    .tab.active { background: rgba(88,166,255,.15); border-color: var(--blue); color: var(--blue); font-weight: 600; }
+    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .panel.active { display: block; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 5px; }
+    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; }
+    .btn { margin-top: 12px; width: 100%; padding: 11px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .btn-blue { background: #1f6feb; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 14px; font-size: 12px; cursor: pointer; }
+    .out { margin-top: 12px; padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow-y: auto; }
+    a.link-btn { display: block; text-align: center; text-decoration: none; margin-top: 8px; padding: 10px; border-radius: 8px; background: #21262d; color: var(--blue); border: 1px solid var(--border); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title"><span class="dot"></span> OSINT Hub</div>
+    <div class="badge">Hybrid + Termux</div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" onclick="openTab('dorks', this)">Google Dorks</button>
+    <button type="button" class="tab" onclick="openTab('ip', this)">IP &amp; Гео</button>
+    <button type="button" class="tab" onclick="openTab('dns', this)">DNS &amp; RDAP</button>
+    <button type="button" class="tab" onclick="openTab('nick', this)">Никнейм</button>
+    <button type="button" class="tab" onclick="openTab('exif', this)">EXIF Фото</button>
+    <button type="button" class="tab" onclick="openTab('wayback', this)">Wayback</button>
+    <button type="button" class="tab" onclick="openTab('osm', this)">Overpass OSM</button>
+    <button type="button" class="tab" onclick="openTab('termux', this)">Termux OSINT</button>
+  </div>
+
+  <div id="dorks" class="panel active">
+    <label>Точная фраза ("...")</label>
+    <input id="d_phrase" placeholder="Иван Иванов" />
+    <label>Сайт / домен (site:)</label>
+    <input id="d_site" placeholder="example.com" />
+    <label>Тип файла (filetype:)</label>
+    <select id="d_file">
+      <option value="">Любой</option>
+      <option value="pdf">PDF</option>
+      <option value="doc OR docx">DOC / DOCX</option>
+      <option value="xls OR xlsx">XLS / XLSX</option>
+      <option value="txt OR log">TXT / LOG</option>
+    </select>
+    <label>В заголовке (intitle:)</label>
+    <input id="d_title" placeholder="index of, login, admin" />
+    <label>В адресе URL (inurl:)</label>
+    <input id="d_url" placeholder="upload, backup, api" />
+    <label>Исключить слова (через пробел)</label>
+    <input id="d_excl" placeholder="youtube pinterest" />
+    <div class="chips">
+      <button type="button" class="chip" onclick="preset('pdf')">Документы</button>
+      <button type="button" class="chip" onclick="preset('dir')">Открытые папки</button>
+      <button type="button" class="chip" onclick="preset('login')">Страницы входа</button>
+      <button type="button" class="chip" onclick="preset('paste')">Pastebin</button>
+      <button type="button" class="chip" onclick="resetDorks()">Сбросить</button>
+    </div>
+    <button type="button" class="btn" onclick="runDork()">Открыть в Google</button>
+    <div id="d_out" class="out">Запрос появится здесь...</div>
+  </div>
+
+  <div id="ip" class="panel">
+    <label>IP-адрес (оставьте пустым для проверки своего IP)</label>
+    <input id="ip_in" placeholder="8.8.8.8" />
+    <button type="button" class="btn btn-blue" onclick="checkIP()">Проверить IP и Гео</button>
+    <div id="ip_out" class="out">Ожидание запроса...</div>
+  </div>
+
+  <div id="dns" class="panel">
+    <label>Домен (без https://)</label>
+    <input id="dns_in" placeholder="google.com" />
+    <button type="button" class="btn btn-blue" onclick="checkDNS()">Запросить DNS и RDAP</button>
+    <div id="dns_out" class="out">Введите домен...</div>
+  </div>
+
+  <div id="nick" class="panel">
+    <label>Никнейм / Username</label>
+    <input id="nick_in" placeholder="durov" />
+    <button type="button" class="btn" onclick="buildNickLinks()">Сформировать ссылки</button>
+    <div id="nick_out"></div>
+  </div>
+
+  <div id="exif" class="panel">
+    <label>Выберите оригинальное фото (JPG/PNG/HEIC)</label>
+    <input type="file" id="exif_file" accept="image/*" onchange="readExif(this)" />
+    <div id="exif_out" class="out">Выберите файл для извлечения метаданных и GPS...</div>
+    <div id="exif_map"></div>
+  </div>
+
+  <div id="wayback" class="panel">
+    <label>URL сайта или страницы</label>
+    <input id="wb_in" placeholder="https://example.com" />
+    <button type="button" class="btn btn-blue" onclick="checkWayback()">Проверить архив Wayback Machine</button>
+    <div id="wb_out" class="out">Введите адрес...</div>
+  </div>
+
+  <div id="osm" class="panel">
+    <label>Координаты (широта, долгота)</label>
+    <input id="osm_coords" placeholder="50.4501, 30.5234" />
+    <label>Радиус поиска (метры)</label>
+    <input id="osm_rad" type="number" value="300" />
+    <label>Объект OpenStreetMap</label>
+    <select id="osm_tag">
+      <option value='["amenity"="pharmacy"]'>Аптеки (amenity=pharmacy)</option>
+      <option value='["building:levels"="5"]'>5-этажные дома (building:levels=5)</option>
+      <option value='["railway"="tram"]'>Трамвайные пути (railway=tram)</option>
+      <option value='["man_made"="surveillance"]'>Камеры наблюдения (surveillance)</option>
+      <option value='["amenity"="atm"]'>Банкоматы (amenity=atm)</option>
+    </select>
+    <button type="button" class="btn btn-blue" onclick="runOverpass()">Найти объекты через Overpass API</button>
+    <a class="link-btn" target="_blank" href="https://overpass-turbo.eu/">Открыть конструктор Overpass Turbo</a>
+    <div id="osm_out" class="out">Укажите координаты и тип объекта...</div>
+  </div>
+
+  <div id="termux" class="panel">
+    <label>Инструмент (требуется запущенный server.py в Termux)</label>
+    <select id="tx_tool" onchange="toggleTxExtra()">
+      <option value="blackbird">BlackBird (поиск ника по 500+ сайтам)</option>
+      <option value="toutatis">Toutatis (Instagram ID, телефон, email)</option>
+      <option value="ghunt">GHunt v2 (поиск по Gmail)</option>
+      <option value="h8mail">h8mail (поиск утечек по Email)</option>
+    </select>
+    <label>Цель (никнейм без @ или email)</label>
+    <input id="tx_target" placeholder="username или target@gmail.com" />
+    <div id="tx_extra_box" style="display:none;">
+      <label>Instagram sessionid (только для Toutatis)</label>
+      <input id="tx_extra" placeholder="Вставьте sessionid из cookie Instagram" />
+    </div>
+    <button type="button" class="btn" onclick="runTermux()">Запустить в Termux</button>
+    <div id="tx_out" class="out">Убедитесь, что в Termux запущен: python3 ~/osint/server.py</div>
+  </div>
+
+  <script>
+    function openTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function preset(type) {
+      if (type === 'pdf') document.getElementById('d_file').value = 'pdf';
+      if (type === 'dir') document.getElementById('d_title').value = 'index of';
+      if (type === 'login') document.getElementById('d_url').value = 'login';
+      if (type === 'paste') document.getElementById('d_site').value = 'pastebin.com';
+    }
+
+    function resetDorks() {
+      ['d_phrase','d_site','d_file','d_title','d_url','d_excl'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('d_out').textContent = 'Сброшено.';
+    }
+
+    function runDork() {
+      const q = [];
+      const phrase = document.getElementById('d_phrase').value.trim();
+      const site = document.getElementById('d_site').value.trim();
+      const file = document.getElementById('d_file').value;
+      const title = document.getElementById('d_title').value.trim();
+      const url = document.getElementById('d_url').value.trim();
+      const excl = document.getElementById('d_excl').value.trim();
+      if (phrase) q.push('"' + phrase + '"');
+      if (site) q.push('site:' + site);
+      if (file) q.push('filetype:' + file);
+      if (title) q.push('intitle:"' + title + '"');
+      if (url) q.push('inurl:' + url);
+      if (excl) excl.split(/\s+/).forEach(w => q.push('-' + w));
+      const query = q.join(' ');
+      document.getElementById('d_out').textContent = query || 'Заполните хотя бы одно поле';
+      if (query) window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank');
+    }
+
+    async function checkIP() {
+      const ip = document.getElementById('ip_in').value.trim();
+      const out = document.getElementById('ip_out');
+      out.textContent = 'Загрузка...';
+      try {
+        const res = await fetch('https://ipwho.is/' + encodeURIComponent(ip));
+        const d = await res.json();
+        if (!d.success) { out.textContent = 'Ошибка: ' + (d.message || 'неверный IP'); return; }
+        out.textContent = `IP: ${d.ip}\nСтрана: ${d.country} (${d.country_code})\nГород: ${d.city}\nПровайдер: ${d.connection?.isp || '-'}\nASN: ${d.connection?.asn || '-'}\nКоординаты: ${d.latitude}, ${d.longitude}`;
+      } catch (e) { out.textContent = 'Ошибка сети: ' + e.message; }
+    }
+
+    async function checkDNS() {
+      const dom = document.getElementById('dns_in').value.trim().replace(/^https?:\/\//, '').split('/')[0];
+      const out = document.getElementById('dns_out');
+      if (!dom) return;
+      out.textContent = 'Запрос DNS...';
+      try {
+        const [aRes, mxRes] = await Promise.all([
+          fetch('https://dns.google/resolve?name=' + encodeURIComponent(dom) + '&type=A').then(r => r.json()),
+          fetch('https://dns.google/resolve?name=' + encodeURIComponent(dom) + '&type=MX').then(r => r.json())
+        ]);
+        const a = (aRes.Answer || []).map(x => x.data).join(', ') || 'нет';
+        const mx = (mxRes.Answer || []).map(x => x.data).join(', ') || 'нет';
+        out.innerHTML = `Домен: ${dom}\nA-записи: ${a}\nMX-записи: ${mx}\n<a class="link-btn" target="_blank" href="https://lookup.icann.org/en/lookup?name=${encodeURIComponent(dom)}">Открыть WHOIS / RDAP</a>`;
+      } catch (e) { out.textContent = 'Ошибка DNS: ' + e.message; }
+    }
+
+    function buildNickLinks() {
+      const u = document.getElementById('nick_in').value.trim().replace(/^@/, '');
+      const box = document.getElementById('nick_out');
+      if (!u) return;
+      const sites = [
+        ['Telegram', 'https://t.me/' + u],
+        ['GitHub', 'https://github.com/' + u],
+        ['Instagram', 'https://www.instagram.com/' + u + '/'],
+        ['TikTok', 'https://www.tiktok.com/@' + u],
+        ['Reddit', 'https://www.reddit.com/user/' + u],
+        ['Поиск в Google', 'https://www.google.com/search?q=' + encodeURIComponent('"' + u + '"')]
+      ];
+      box.innerHTML = sites.map(s => `<a class="link-btn" target="_blank" href="${s[1]}">${s[0]}: ${u}</a>`).join('');
+    }
+
+    async function readExif(input) {
+      const out = document.getElementById('exif_out');
+      const mapBox = document.getElementById('exif_map');
+      mapBox.innerHTML = '';
+      if (!input.files || !input.files[0]) return;
+      out.textContent = 'Чтение метаданных...';
+      try {
+        const data = await exifr.parse(input.files[0]);
+        if (!data) { out.textContent = 'EXIF-метаданные отсутствуют.'; return; }
+        let txt = '';
+        for (const [k, v] of Object.entries(data)) {
+          if (typeof v !== 'object') txt += `${k}: ${v}\n`;
+        }
+        out.textContent = txt || 'Базовые теги не найдены.';
+        if (data.latitude && data.longitude) {
+          mapBox.innerHTML = `<a class="link-btn" target="_blank" href="https://www.google.com/maps?q=${data.latitude},${data.longitude}">Открыть GPS на карте</a>`;
+        }
+      } catch (e) { out.textContent = 'Ошибка чтения: ' + e.message; }
+    }
+
+    async function checkWayback() {
+      const url = document.getElementById('wb_in').value.trim();
+      const out = document.getElementById('wb_out');
+      if (!url) return;
+      out.textContent = 'Поиск снимков...';
+      try {
+        const res = await fetch('https://archive.org/wayback/available?url=' + encodeURIComponent(url));
+        const d = await res.json();
+        const snap = d.archived_snapshots?.closest;
+        if (!snap || !snap.available) { out.textContent = 'Снимков не найдено.'; return; }
+        out.innerHTML = `Снимок от ${snap.timestamp}\n<a class="link-btn" target="_blank" href="${snap.url}">Открыть архивную копию</a>`;
+      } catch (e) { out.textContent = 'Ошибка Wayback: ' + e.message; }
+    }
+
+    async function runOverpass() {
+      const raw = document.getElementById('osm_coords').value.trim();
+      const rad = document.getElementById('osm_rad').value || 300;
+      const tag = document.getElementById('osm_tag').value;
+      const out = document.getElementById('osm_out');
+      const parts = raw.split(',').map(x => parseFloat(x.trim()));
+      if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])) {
+        out.textContent = 'Введите координаты в формате: 50.4501, 30.5234';
+        return;
+      }
+      out.textContent = 'Запрос к Overpass API...';
+      const query = `[out:json];(node${tag}(around:${rad},${parts[0]},${parts[1]});way${tag}(around:${rad},${parts[0]},${parts[1]}););out center 15;`;
+      try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: query });
+        const data = await res.json();
+        if (!data.elements || !data.elements.length) { out.textContent = 'Объекты в заданном радиусе не найдены.'; return; }
+        out.innerHTML = data.elements.map(el => {
+          const lat = el.lat || el.center?.lat;
+          const lon = el.lon || el.center?.lon;
+          const name = el.tags?.name || el.tags?.['addr:street'] || 'Объект #' + el.id;
+          return `${name} (${lat?.toFixed(5)}, ${lon?.toFixed(5)}) <a class="link-btn" target="_blank" href="https://www.google.com/maps?q=${lat},${lon}">На карте</a>`;
+        }).join('\n');
+      } catch (e) { out.textContent = 'Ошибка Overpass API: ' + e.message; }
+    }
+
+    function toggleTxExtra() {
+      const tool = document.getElementById('tx_tool').value;
+      document.getElementById('tx_extra_box').style.display = (tool === 'toutatis') ? 'block' : 'none';
+    }
+
+    async function runTermux() {
+      const tool = document.getElementById('tx_tool').value;
+      const target = document.getElementById('tx_target').value.trim();
+      const extra = document.getElementById('tx_extra').value.trim();
+      const out = document.getElementById('tx_out');
+      out.textContent = 'Выполнение в Termux (может занять до 60 сек)...';
+      try {
+        const res = await fetch('http://127.0.0.1:5000/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tool, target, extra })
+        });
+        const data = await res.json();
+        out.textContent = data.output || 'Пустой ответ.';
+      } catch (e) {
+        out.textContent = 'Нет связи с Termux. Проверьте, что запущен python3 ~/osint/server.py и не блокируется HTTP-трафик.';
+      }
+    }
+  </script>
+</body>
+</html>
